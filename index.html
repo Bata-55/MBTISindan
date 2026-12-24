@@ -296,6 +296,22 @@
     margin-bottom: 20px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   }
+  .result-avatar-wrap {
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    border: 2px solid var(--gold);
+    background: rgba(10, 17, 24, 0.85);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+  }
+  .result-avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
   .mbti-code {
     display: inline-block;
     background: var(--gold);
@@ -606,6 +622,9 @@
   <div id="screen-result" class="screen">
     <div class="result-body">
       <div class="result-hero">
+        <div class="result-avatar-wrap" id="res-avatar-wrap">
+          <img id="res-image" src="" alt="" onerror="document.getElementById('res-avatar-wrap').style.display='none';">
+        </div>
         <div class="mbti-code" id="res-code">ESTJ</div>
         <div class="role-title" id="res-title">鉄壁のシェルター防衛隊長</div>
         <div class="survival-meter">
@@ -767,6 +786,7 @@ const questions = [
 
 const resultsData = {
   ESTJ: {
+    image: "images/01_シェルター防衛隊長.png",
     title: "鉄壁のシェルター防衛隊長",
     rate: 88,
     quote: "「勝手な行動は許さん！水は1日1本、18時までに必ずここへ戻れ！」",
@@ -776,6 +796,7 @@ const resultsData = {
     partnerDesc: "あなたの厳格な指示を和らげ、メンバーのメンタルケアや現場の細かなフォローをしてくれる最高の補完関係です。"
   },
   ESTP: {
+    image: "images/02_切り込み隊長.png",
     title: "最前線の切り込み隊長（無双アクション枠）",
     rate: 84,
     quote: "「細かいことは後だ！俺が囮になるから、その隙に車を出せ！」",
@@ -785,6 +806,7 @@ const resultsData = {
     partnerDesc: "あなたの突破力を最大限に活かすルート計算と弾薬・食料のバックアップを完璧にこなしてくれます。"
   },
   ESFJ: {
+    image: "images/03_シェルターの母.png",
     title: "みんなの命と心を繋ぐシェルターの母",
     rate: 80,
     quote: "「大丈夫、みんな無事でよかった…さあ、温かいスープを飲んで落ち着こう！」",
@@ -794,6 +816,7 @@ const resultsData = {
     partnerDesc: "情に厚いあなたの弱点である「非情な決断」や「危険な単独任務」をクールに引き受けてくれます。"
   },
   ESFP: {
+    image: "images/04_ムードメーカー.png",
     title: "絶望を吹き飛ばすムードメーカー",
     rate: 72,
     quote: "「暗い顔してたらゾンビに笑われるぜ！音楽かけて派手に突破しよう！」",
@@ -803,6 +826,7 @@ const resultsData = {
     partnerDesc: "あなたのノリと行動力を安全な方向へ誘導し、後ろからしっかり背中を守ってくれる頼もしい相棒です。"
   },
   ENTJ: {
+    image: "images/05_総司令官.png",
     title: "新世界を創る冷徹な総司令官",
     rate: 91,
     quote: "「生き残るためだ、感情は捨てろ。この街を奪還する計画を始める！」",
@@ -812,6 +836,7 @@ const resultsData = {
     partnerDesc: "あなたの冷徹な判断に人間味と倫理観を補い、周囲からの信頼をつなぎ止めてくれる不可欠な存在です。"
   },
   ENTP: {
+    image: "images/06_トリックスター.png",
     title: "ゾンビすら翻弄するトリックスター",
     rate: 79,
     quote: "「なるほど、ゾンビは音と光に反応するのか…じゃあ最高に面白い罠を仕掛けよう！」",
@@ -821,6 +846,7 @@ const resultsData = {
     partnerDesc: "あなたの突飛なアイデアの危険性を事前に見抜き、実現可能な作戦へと落とし込んでくれます。"
   },
   ENFJ: {
+    image: "images/07_カリスマリーダー.png",
     title: "希望を照らすカリスマリーダー",
     rate: 82,
     quote: "「誰も見捨てない！俺たちが力を合わせれば、必ず夜明けを迎えられる！」",
@@ -830,6 +856,7 @@ const resultsData = {
     partnerDesc: "熱くなりすぎるあなたを冷静にクールダウンさせ、犠牲を出さない現実的な脱出策を提示してくれます。"
   },
   ENFP: {
+    image: "images/08_熱血サバイバー.png",
     title: "奇跡を呼び込む熱血サバイバー",
     rate: 74,
     quote: "「諦めたらそこで終わりだよ！きっとどこかに安全な場所があるはず！」",
@@ -839,6 +866,7 @@ const resultsData = {
     partnerDesc: "自由奔放なあなたの手綱を優しく握り、危険な単独行動を未然に防いでくれる最高のストッパーです。"
   },
   ISTJ: {
+    image: "images/09_物資管理官.png",
     title: "ミスゼロの堅実な物資管理官",
     rate: 90,
     quote: "「食料は残り14日分。ドアの施錠よし。予定通り午前6時に出発する。」",
@@ -848,6 +876,7 @@ const resultsData = {
     partnerDesc: "計画が崩れたときのアドリブ対応と、張り詰めた空気を和らげる明るさをもたらしてくれます。"
   },
   ISTP: {
+    image: "images/10_サバイバル職人.png",
     title: "無口で最強のサバイバル職人",
     rate: 93,
     quote: "「……騒ぐな。車のエンジンは3分で直せる。後ろだけ見てろ。」",
@@ -857,6 +886,7 @@ const resultsData = {
     partnerDesc: "一匹狼になりがちなあなたとチームを自然に繋ぎ、後方支援とメンタル面をしっかり支えてくれます。"
   },
   ISFJ: {
+    image: "images/11_衛生兵.png",
     title: "縁の下の力持ち・献身的な衛生兵",
     rate: 83,
     quote: "「傷口は私が手当てします。みなさんは少しでも休んでください。」",
@@ -866,6 +896,7 @@ const resultsData = {
     partnerDesc: "控えめなあなたをしっかり守りつつ、膠着した状況を大胆な行動力で打破してくれます。"
   },
   ISFP: {
+    image: "images/12_自然派スカウト.png",
     title: "気配を消す自然派スカウト",
     rate: 78,
     quote: "「しっ、風の音が変わった…向こうの路地からゾンビが近づいてる。」",
@@ -875,6 +906,7 @@ const resultsData = {
     partnerDesc: "迷ったときにハッキリと進むべき方向を示してくれるため、あなたは持ち前の観察力と隠密スキルに集中できます。"
   },
   INTJ: {
+    image: "images/13_戦略参謀.png",
     title: "すべてを見通す冷徹な戦略参謀",
     rate: 92,
     quote: "「ゾンビの行動パターンは解析済みだ。3時間後に第2ルートで脱出する。」",
@@ -884,6 +916,7 @@ const resultsData = {
     partnerDesc: "あなたの完璧な作戦をチーム全体にわかりやすく伝え、現場で楽しく実行してくれる最高の相棒です。"
   },
   INTP: {
+    image: "images/14_研究者.png",
     title: "ゾンビの謎を解き明かす孤高の研究者",
     rate: 81,
     quote: "「興味深い…このウイルス、特定の周波数で動きが鈍くなる仮説が立てられる。」",
@@ -893,6 +926,7 @@ const resultsData = {
     partnerDesc: "研究に没頭するあなたの身辺警護と食事・睡眠の管理を引き受け、発見を実際の脱出へと繋げてくれます。"
   },
   INFJ: {
+    image: "images/15_預言者.png",
     title: "人間の闇と希望を見抜く静かな預言者",
     rate: 85,
     quote: "「ゾンビより怖いのは、追い詰められた人間の心だよ…あのグループは信用できない。」",
@@ -902,6 +936,7 @@ const resultsData = {
     partnerDesc: "重くなりがちなあなたの思考に風穴を開け、ユーモアと軽やかさで心を救ってくれます。"
   },
   INFP: {
+    image: "images/16_理想家.png",
     title: "最後まで人間らしさを失わない理想家",
     rate: 70,
     quote: "「たとえ世界が終わっても、仲間を見捨てるような生き方はしたくない！」",
@@ -1005,6 +1040,12 @@ function showResult() {
 
   const data = resultsData[code];
   lastResult = { code, data };
+
+  const avatarWrap = document.getElementById('res-avatar-wrap');
+  const avatarImg = document.getElementById('res-image');
+  avatarWrap.style.display = 'block';
+  avatarImg.alt = `${code} ${data.title}`;
+  avatarImg.src = data.image;
 
   document.getElementById('res-code').textContent = code;
   document.getElementById('res-title').textContent = data.title;
