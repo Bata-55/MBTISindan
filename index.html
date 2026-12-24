@@ -1257,6 +1257,11 @@ function showResult() {
   const avatarImg = document.getElementById('res-image');
   avatarWrap.style.display = 'block';
   avatarImg.alt = `${code} ${data.title}`;
+  // images フォルダに無ければ、index.html と同じ場所も探す
+  avatarImg.onerror = () => {
+    avatarImg.onerror = () => { avatarWrap.style.display = 'none'; };
+    avatarImg.src = data.image.replace('images/', '');
+  };
   avatarImg.src = data.image;
 
   document.getElementById('res-code').textContent = code;
