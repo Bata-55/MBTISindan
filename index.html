@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ゆるっとMBTI診断。ゾンビ映画で生き残れ!!</title>
+<style>
+  :root {
+    --bg-dark: #0d131a;
+    --panel-bg: rgba(18, 27, 36, 0.92);
+    --gold: #f5c242;
+    --gold-dark: #b88414;
+    --teal: #1d4e56;
+    --teal-light: #2dd4bf;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    background: radial-gradient(circle at top, #172430 0%, #090d12 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .app-container {
+    width: 100%;
+    max-width: 820px;
+    background: var(--panel-bg);
+    border: 2px solid #2b3d4f;
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    overflow: hidden;
+    position: relative;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Title Screen */
+  .title-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0b1117;
+    overflow: hidden;
+  }
+  .title-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .start-hotspot {
+    position: absolute;
+    left: 34%;
+    bottom: 4.5%;
+    width: 32%;
+    height: 12.5%;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+  .start-hotspot:hover {
+    box-shadow: 0 0 22px rgba(245, 194, 66, 0.85);
+    transform: scale(1.03);
+  }
+  .title-footer {
+    padding: 14px 20px;
+    background: #0d151d;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-top: 1px solid #233342;
+  }
+  .title-hint { font-size: 0.9rem; color: var(--text-muted); }
+  .btn-primary {
+    background: linear-gradient(180deg, #27646d 0%, #153c42 100%);
+    border: 2px solid var(--gold);
+    color: #fff;
+    font-weight: bold;
+    font-size: 1rem;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .btn-line {
+    background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+    border: 2px solid #86efac;
+    color: #fff;
+    font-weight: bold;
+    font-size: 1rem;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .btn-line:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+  /* Quiz Screen */
+  .quiz-header {
+    padding: 16px 24px;
+    background: #101922;
+    border-bottom: 1px solid #243444;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .day-badge {
+    background: rgba(245, 194, 66, 0.15);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-weight: bold;
+    font-size: 0.88rem;
+  }
+  .progress-bar-wrap {
+    flex: 1;
+    margin: 0 16px;
+    height: 8px;
+    background: #1e2c3a;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    width: 8.33%;
+    background: linear-gradient(90deg, #2dd4bf, #f5c242);
+    transition: width 0.35s ease;
+  }
+
+  /* Interactive Chibi Stage */
+  .stage-box {
+    position: relative;
+    height: 190px;
+    margin: 18px 24px 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #132230 0%, #1b2834 65%, #12181f 100%);
+    border: 1px solid #2e4256;
+    overflow: hidden;
+  }
+  .rain-layer {
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(110deg, rgba(148, 197, 255, 0.14) 0px, rgba(148, 197, 255, 0.14) 1px, transparent 1px, transparent 14px);
+    animation: rainFall 0.7s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes rainFall { from { background-position: 0 0; } to { background-position: -24px 48px; } }
+
+  .lantern-glow {
+    animation: lanternFlicker 2.4s infinite alternate;
+    transform-box: fill-box;
+    transform-origin: center;
+    pointer-events: none;
+  }
+  @keyframes lanternFlicker {
+    0% { opacity: 0.7; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1.08); }
+  }
+
+  .flashlight-beam {
+    transform-box: fill-box;
+    transform-origin: left center;
+    transition: transform 0.35s ease, opacity 0.35s ease;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .stage-box.action-left .flashlight-beam {
+    transform: rotate(-10deg) scaleX(1.15);
+    opacity: 1;
+  }
+  .stage-box.action-right .flashlight-beam {
+    transform: rotate(10deg) scaleX(1.15);
+    opacity: 1;
+  }
+
+  .stage-svg {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 2;
+  }
+  #survivor-scout, #survivor-planner {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #zombie-shadow {
+    transform-origin: center bottom;
+    animation: zombieIdle 3.2s ease-in-out infinite;
+    transition: transform 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  @keyframes zombieIdle {
+    0%   { transform: translateX(0px) translateY(0px) rotate(0deg); }
+    20%  { transform: translateX(-3px) translateY(-1px) rotate(-1.8deg); }
+    40%  { transform: translateX(-5px) translateY(1px) rotate(-3deg); }
+    60%  { transform: translateX(-2px) translateY(-2px) rotate(1deg); }
+    80%  { transform: translateX(2px) translateY(0px) rotate(2deg); }
+    100% { transform: translateX(0px) translateY(0px) rotate(0deg); }
+  }
+  .stage-box.action-left #survivor-scout { transform: translateX(12px) rotate(3deg); }
+  .stage-box.action-left #survivor-planner { transform: scale(1.04); }
+  .stage-box.action-left #zombie-shadow {
+    animation: none;
+    transform: translateX(-14px) translateY(-2px) rotate(-5deg);
+  }
+  .stage-box.action-right #survivor-scout { transform: translateX(-8px) rotate(-4deg); }
+  .stage-box.action-right #survivor-planner { transform: translateX(8px); }
+  .stage-box.action-right #zombie-shadow {
+    animation: none;
+    transform: translateX(12px) translateY(2px) rotate(4deg);
+  }
+  .reaction-bubble {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    background: rgba(13, 21, 29, 0.88);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    z-index: 3;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .reaction-bubble.show { opacity: 1; transform: translateY(0); }
+
+  .question-area { padding: 20px 24px 26px; }
+  .question-text {
+    font-size: 1.18rem;
+    font-weight: bold;
+    line-height: 1.55;
+    margin-bottom: 18px;
+    color: #fff;
+  }
+  .options-grid {
+    display: grid;
+    gap: 12px;
+  }
+  .option-btn {
+    text-align: left;
+    background: #16222f;
+    border: 2px solid #2d4257;
+    color: var(--text-main);
+    padding: 15px 18px;
+    border-radius: 12px;
+    font-size: 1rem;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.12s;
+  }
+  .option-btn:hover {
+    border-color: var(--gold);
+    background: #1d2d3e;
+    transform: translateX(3px);
+  }
+  .option-btn.selected {
+    border-color: var(--teal-light);
+    background: #193840;
+  }
+
+  /* Result Screen */
+  #screen-result {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(9, 15, 22, 0.82) 0%, rgba(11, 18, 26, 0.90) 55%, rgba(7, 12, 18, 0.95) 100%),
+      url("title.jpeg") center / cover no-repeat;
+  }
+  .result-body {
+    position: relative;
+    z-index: 1;
+    padding: 24px;
+  }
+  .result-hero {
+    background: linear-gradient(135deg, rgba(22, 38, 53, 0.84) 0%, rgba(16, 25, 34, 0.88) 100%);
+    backdrop-filter: blur(5px);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 22px;
+    text-align: center;
+    margin-bottom: 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  .mbti-code {
+    display: inline-block;
+    background: var(--gold);
+    color: #111;
+    font-weight: 900;
+    font-size: 1.1rem;
+    padding: 4px 14px;
+    border-radius: 999px;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .role-title {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 12px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  }
+  .survival-meter {
+    max-width: 420px;
+    margin: 0 auto 14px;
+    background: rgba(12, 19, 26, 0.88);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid #2b3e50;
+  }
+  .survival-label {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .survival-rate-num { color: var(--teal-light); font-size: 1.25rem; }
+  .survival-bar {
+    height: 12px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .survival-bar-inner {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
+    transition: width 0.8s ease;
+  }
+  .quote-box {
+    background: rgba(0, 0, 0, 0.52);
+    border-left: 4px solid var(--gold);
+    padding: 12px 16px;
+    border-radius: 0 10px 10px 0;
+    font-style: italic;
+    color: #fde68a;
+    text-align: left;
+    line-height: 1.6;
+    margin-top: 12px;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 640px) {
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+  .info-card {
+    background: rgba(20, 31, 43, 0.84);
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .info-card h3 {
+    font-size: 1rem;
+    color: var(--gold);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .info-card p {
+    font-size: 0.93rem;
+    line-height: 1.6;
+    color: #e2e8f0;
+  }
+  .partner-badge {
+    display: inline-block;
+    background: rgba(45, 212, 191, 0.18);
+    border: 1px solid var(--teal-light);
+    color: var(--teal-light);
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    margin-bottom: 6px;
+  }
+
+  .glossary-box {
+    background: rgba(16, 24, 32, 0.86);
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .glossary-box h3 {
+    color: var(--teal-light);
+    font-size: 1.05rem;
+    margin-bottom: 10px;
+  }
+  .axis-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .axis-tag {
+    background: rgba(27, 41, 56, 0.9);
+    border: 1px solid #354b63;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+  }
+  .glossary-note {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .result-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .share-status {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 0.88rem;
+    color: #86efac;
+    min-height: 1.3em;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- 1. Title Screen -->
+  <div id="screen-title" class="screen active">
+    <div class="title-wrapper">
+      <img src="title.jpeg" alt="ゆるっとMBTI診断。ゾンビ映画で生き残れ!!">
+      <button class="start-hotspot" onclick="startQuiz()" aria-label="診断開始"></button>
+    </div>
+    <div class="title-footer">
+      <div class="title-hint">画像内の「診断開始」ボタンをクリックしてスタート！</div>
+    </div>
+  </div>
+
+  <!-- 2. Quiz Screen -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <span class="day-badge" id="day-label">DAY 1 / 発生直後</span>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+      <span style="font-size:0.85rem;color:var(--text-muted);" id="q-counter">1 / 12</span>
+    </div>
+
+    <!-- Animated Chibi Shelter Scene -->
+    <div class="stage-box" id="stage-box">
+      <div class="rain-layer"></div>
+      <div class="reaction-bubble" id="reaction-bubble">状況を確認中…</div>
+      <svg class="stage-svg" viewBox="0 0 600 190" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="lanternGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffbf47" stop-opacity="0.6" />
+            <stop offset="100%" stop-color="#ffbf47" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="beamGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stop-color="#fff4b3" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#fff4b3" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="outsideGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1e3a5f" />
+            <stop offset="100%" stop-color="#2c5282" />
+          </linearGradient>
+          <clipPath id="doorClip">
+            <rect x="445" y="18" width="120" height="148" />
+          </clipPath>
+        </defs>
+
+        <!-- 壁と床 -->
+        <rect x="0" y="0" width="600" height="162" fill="#16202c" />
+        <rect x="0" y="162" width="600" height="28" fill="#101720" />
+        <line x1="0" y1="162" x2="600" y2="162" stroke="#2c3e50" stroke-width="2" />
+
+        <!-- 商品棚 -->
+        <g id="shelf">
+          <rect x="10" y="25" width="125" height="137" fill="#0d141d" stroke="#2a3b4c" stroke-width="2" />
+          <rect x="10" y="58" width="125" height="5" fill="#334155" />
+          <rect x="10" y="96" width="125" height="5" fill="#334155" />
+          <rect x="10" y="134" width="125" height="5" fill="#334155" />
+          <rect x="18" y="42" width="12" height="16" rx="1" fill="#c2410c" />
+          <rect x="33" y="44" width="12" height="14" rx="1" fill="#a16207" />
+          <rect x="52" y="40" width="14" height="18" rx="1" fill="#b45309" />
+          <rect x="74" y="44" width="12" height="14" rx="1" fill="#9a3412" />
+          <rect x="92" y="42" width="12" height="16" rx="1" fill="#854d0e" />
+          <rect x="110" y="45" width="14" height="13" rx="1" fill="#7c2d12" />
+          <rect x="20" y="80" width="14" height="16" rx="1" fill="#b45309" />
+          <rect x="40" y="78" width="12" height="18" rx="1" fill="#991b1b" />
+          <rect x="60" y="82" width="16" height="14" rx="1" fill="#a16207" />
+          <rect x="86" y="79" width="12" height="17" rx="1" fill="#c2410c" />
+          <rect x="104" y="81" width="16" height="15" rx="1" fill="#854d0e" />
+          <rect x="18" y="118" width="18" height="16" rx="1" fill="#78350f" />
+          <rect x="44" y="116" width="14" height="18" rx="1" fill="#b45309" />
+          <rect x="68" y="120" width="14" height="14" rx="1" fill="#9a3412" />
+          <rect x="90" y="118" width="22" height="16" rx="1" fill="#3f6212" />
+        </g>
+
+        <!-- バリケード窓 -->
+        <g id="barricade-window">
+          <rect x="150" y="30" width="160" height="115" fill="#091018" stroke="#334155" stroke-width="3" />
+          <rect x="154" y="34" width="152" height="107" fill="#132235" />
+          <rect x="142" y="54" width="176" height="14" transform="rotate(-6 230 61)" fill="#78350f" stroke="#291507" stroke-width="2" />
+          <rect x="142" y="102" width="176" height="14" transform="rotate(5 230 109)" fill="#92400e" stroke="#291507" stroke-width="2" />
+          <circle cx="158" cy="66" r="2" fill="#94a3b8" />
+          <circle cx="302" cy="54" r="2" fill="#94a3b8" />
+          <circle cx="158" cy="104" r="2" fill="#94a3b8" />
+          <circle cx="302" cy="114" r="2" fill="#94a3b8" />
+        </g>
+
+        <!-- ガラスドア＆ゾンビ -->
+        <g id="glass-door">
+          <rect x="445" y="18" width="120" height="144" fill="url(#outsideGrad)" stroke="#475569" stroke-width="3" />
+          <g id="zombie-shadow" clip-path="url(#doorClip)">
+            <image
+              href="image_a93590.jpeg"
+              x="468"
+              y="46"
+              width="74"
+              height="112"
+              preserveAspectRatio="xMidYMid slice"
+              opacity="0.9"
+            />
+          </g>
+          <line x1="505" y1="18" x2="505" y2="162" stroke="#334155" stroke-width="4" />
+          <line x1="445" y1="95" x2="565" y2="95" stroke="#334155" stroke-width="3" />
+          <g stroke="#bae6fd" stroke-width="1" opacity="0.25">
+            <line x1="460" y1="25" x2="450" y2="55" />
+            <line x1="485" y1="40" x2="475" y2="70" />
+            <line x1="520" y1="28" x2="510" y2="58" />
+            <line x1="550" y1="50" x2="540" y2="80" />
+            <line x1="470" y1="100" x2="460" y2="130" />
+            <line x1="535" y1="110" x2="525" y2="140" />
+          </g>
+        </g>
+
+        <!-- 床の物資＆ランタン -->
+        <rect x="200" y="138" width="44" height="32" rx="3" fill="#473325" stroke="#231810" stroke-width="2" />
+        <rect x="255" y="150" width="26" height="18" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+        <rect x="266" y="154" width="4" height="10" fill="#ef4444" />
+        <rect x="263" y="157" width="10" height="4" fill="#ef4444" />
+
+        <circle class="lantern-glow" cx="182" cy="158" r="38" fill="url(#lanternGrad)" />
+        <rect x="175" y="148" width="14" height="20" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" />
+
+        <circle class="lantern-glow" cx="350" cy="158" r="38" fill="url(#lanternGrad)" />
+        <rect x="343" y="148" width="14" height="20" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" />
+
+        <!-- 生存者1（左） -->
+        <g id="survivor-planner">
+          <ellipse cx="145" cy="152" rx="20" ry="16" fill="#9a5b25" stroke="#2d1b0e" stroke-width="2.5"/>
+          <path d="M135 137 L145 150 L155 137 Z" fill="#e2e8f0" />
+          <circle cx="145" cy="116" r="22" fill="#f3cfa8" stroke="#2d1b0e" stroke-width="2.5"/>
+          <path d="M123 114 Q126 86 148 88 Q167 90 167 114 Q157 101 145 103 Q133 101 123 114 Z" fill="#4a3222"/>
+          <circle cx="139" cy="118" r="4.2" fill="#ffffff" stroke="#2d1b0e" stroke-width="1.2"/>
+          <circle cx="139.8" cy="118.4" r="2.1" fill="#1e293b"/>
+          <circle cx="140.5" cy="117.3" r="0.8" fill="#ffffff"/>
+          <circle cx="152" cy="118" r="4.2" fill="#ffffff" stroke="#2d1b0e" stroke-width="1.2"/>
+          <circle cx="152.8" cy="118.4" r="2.1" fill="#1e293b"/>
+          <circle cx="153.5" cy="117.3" r="0.8" fill="#ffffff"/>
+          <path d="M141 128 Q145 131 149 128" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- 生存者2（右） -->
+        <g id="survivor-scout">
+          <polygon class="flashlight-beam" points="424,132 560,92 560,172 424,138" fill="url(#beamGrad)" />
+          <rect x="372" y="124" width="30" height="34" rx="8" fill="#3b5266" stroke="#0f172a" stroke-width="2.5"/>
+          <rect x="383" y="124" width="8" height="22" fill="#94a3b8" opacity="0.5"/>
+          <circle cx="387" cy="100" r="22" fill="#f3cfa8" stroke="#0f172a" stroke-width="2.5"/>
+          <path d="M365 98 Q368 71 389 73 Q408 75 409 98 Q398 85 387 87 Q376 85 365 98 Z" fill="#1e293b"/>
+          <circle cx="395" cy="101" r="4.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+          <circle cx="396.3" cy="101.2" r="2.2" fill="#0f172a"/>
+          <circle cx="397.1" cy="100.1" r="0.8" fill="#ffffff"/>
+          <line x1="391" y1="112" x2="398" y2="112" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
+          <rect x="402" y="131" width="22" height="8" rx="2" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="question-area">
+      <div class="question-text" id="question-text"></div>
+      <div class="options-grid" id="options-grid"></div>
+    </div>
+  </div>
+
+  <!-- 3. Result Screen -->
+  <div id="screen-result" class="screen">
+    <div class="result-body">
+      <div class="result-hero">
+        <div class="mbti-code" id="res-code">ESTJ</div>
+        <div class="role-title" id="res-title">鉄壁のシェルター防衛隊長</div>
+        <div class="survival-meter">
+          <div class="survival-label">
+            <span>最終サバイバル生存率</span>
+            <span class="survival-rate-num" id="res-rate">85%</span>
+          </div>
+          <div class="survival-bar">
+            <div class="survival-bar-inner" id="res-bar" style="width: 85%;"></div>
+          </div>
+        </div>
+        <div class="quote-box" id="res-quote"></div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="info-card">
+          <h3>🎬 映画での立ち回り＆強み</h3>
+          <p id="res-style"></p>
+        </div>
+        <div class="info-card">
+          <h3>⚠️ 気をつけたい死亡フラグ</h3>
+          <p id="res-flag"></p>
+        </div>
+        <div class="info-card" style="grid-column: 1 / -1;">
+          <h3>🤝 相性の良いサバイバル相棒</h3>
+          <div class="partner-badge" id="res-partner-type"></div>
+          <p id="res-partner-desc"></p>
+        </div>
+      </div>
+
+      <div class="glossary-box">
+        <h3>📖 あなたのMBTIコード解説（ゆるっと用語ガイド）</h3>
+        <div class="axis-tags" id="res-axes"></div>
+        <p class="glossary-note">
+          ※MBTI風16タイプ診断では、<strong>E/I（外向/内向）</strong>・<strong>S/N（感覚/直感）</strong>・<strong>T/F（思考/感情）</strong>・<strong>J/P（判断/知覚）</strong>の4つのアルファベットの組み合わせで性格の傾向を表します。
+        </p>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn-line" onclick="shareToLine()">LINEに結果を貼る 💬</button>
+        <button class="btn-primary" onclick="resetQuiz()">タイトルへ戻ってもう一度診断する ↻</button>
+      </div>
+      <div class="share-status" id="share-status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    day: "DAY 1 / 発生直後",
+    axis: "EI",
+    text: "Q1. 街にゾンビが溢れパニック発生！最初の行動は？",
+    options: [
+      { label: "近くの生存者に声をかけ、仲間を集めてグループを作る", val: "E", react: "仲間に声をかけて合流した！" },
+      { label: "物音を立てずに一人で身を隠し、静かに状況を観察する", val: "I", react: "息を潜めて様子をうかがっている…" }
+    ]
+  },
+  {
+    day: "DAY 2 / 拠点確保",
+    axis: "SN",
+    text: "Q2. 廃墟のスーパーに逃げ込んだ。まず何を確認する？",
+    options: [
+      { label: "食料の賞味期限・水の残量・出入り口の数など確実な物資と安全", val: "S", react: "物資と退路をきっちりチェック！" },
+      { label: "感染の流れや地形から「これからどう動くか」の仮説をまず立てる", val: "N", react: "ラジオと地図から全体像を推理中…" }
+    ]
+  },
+  {
+    day: "DAY 3 / 究極の選択",
+    axis: "TF",
+    text: "Q3. 仲間の一人がゾンビに噛まれたかもしれない…どうする？",
+    options: [
+      { label: "全員の生存確率を最優先し、冷徹でも隔離や別行動を決断する", val: "T", react: "苦渋の決断で安全ルールを優先！" },
+      { label: "見捨てることはできず、ギリギリまで治療法や一緒に助かる道を探す", val: "F", react: "仲間を守るため全力で寄り添う！" }
+    ]
+  },
+  {
+    day: "DAY 4 / 脱出計画",
+    axis: "JP",
+    text: "Q4. シェルターを出て移動するとき、どうやって動く？",
+    options: [
+      { label: "地図でルートと緊急時の退路・合流時刻を押さえてから出発する", val: "J", react: "作戦通りに無駄なくルートを進行！" },
+      { label: "大まかな方角だけ決めて、ゾンビの動きを見ながら臨機応変にルートを選ぶ", val: "P", react: "状況に合わせて柔軟にルート変更！" }
+    ]
+  },
+  {
+    day: "DAY 5 / 夜のシェルター",
+    axis: "EI",
+    text: "Q5. 夜の焚き火やランタンの前、どうやってメンタルを保つ？",
+    options: [
+      { label: "仲間と冗談を言い合ったり、作戦会議をして元気を出す", val: "E", react: "会話でチームの士気が上がった！" },
+      { label: "一人の時間を作って日記を書いたり、静かに頭を整理する", val: "I", react: "静かな時間で集中力を回復した！" }
+    ]
+  },
+  {
+    day: "DAY 6 / 武器と装備",
+    axis: "SN",
+    text: "Q6. 武器や道具をクラフトするなら、どちらを選ぶ？",
+    options: [
+      { label: "頑丈なバールや包帯など、使い慣れた実用的な道具を確実に揃える", val: "S", react: "堅実で壊れにくい装備を準備！" },
+      { label: "音でゾンビを誘導する仕掛けなど、誰も思いつかない奇策を試す", val: "N", react: "ひらめきの罠でゾンビを翻弄！" }
+    ]
+  },
+  {
+    day: "DAY 7 / 別の生存者グループ",
+    axis: "TF",
+    text: "Q7. 物資を分けてほしいと別の生存者グループが現れた！",
+    options: [
+      { label: "見返りやリスクを冷静に計算し、条件が合わなければ断る", val: "T", react: "交渉条件をシビアに見極めた！" },
+      { label: "困っている人を見過ごせず、手持ちの食料を少しでも分け与える", val: "F", react: "優しさが信頼を生み、味方が増えた！" }
+    ]
+  },
+  {
+    day: "DAY 8 / 最終脱出",
+    axis: "JP",
+    text: "Q8. ヘリの救援ポイントまであと少し！予想外のバリケードが道を塞いでいる！",
+    options: [
+      { label: "事前に想定していた予備ルートへ即座に切り替えて進む", val: "J", react: "予備プランが的中して突破！" },
+      { label: "その場にある車や資材を使って、アドリブで強行突破する", val: "P", react: "とっさの機転で危機を乗り切った！" }
+    ]
+  },
+  {
+    day: "DAY 9 / 停電の夜",
+    axis: "EI",
+    text: "Q9. 拠点の照明が落ちた！見張り当番はどう決める？",
+    options: [
+      { label: "交代制で声を掛け合い、みんなで順番に監視する", val: "E", react: "掛け声で眠気を吹き飛ばした！" },
+      { label: "静かな暗闇に慣れている自分が、一晩じっくり見張る", val: "I", react: "気配を殺して静かに警戒中…" }
+    ]
+  },
+  {
+    day: "DAY 10 / 謎の無線",
+    axis: "SN",
+    text: "Q10. 救急無線からかすかな救難信号が聞こえた。どう受け止める？",
+    options: [
+      { label: "電池残量や距離から、現実的に向かえるかをまず確認する", val: "S", react: "電波状況と燃料を冷静に照合！" },
+      { label: "「希望の光なのか、それとも罠か…」発信源の意味や裏側を考察する", val: "N", react: "信号のパターンから罠か希望か推測！" }
+    ]
+  },
+  {
+    day: "DAY 11 / 物資の分配",
+    axis: "TF",
+    text: "Q11. 食料と水が底をつきかけた！分配ルールをどう決める？",
+    options: [
+      { label: "残量と人数から、全員が均等に耐えられる配分ルールで決める", val: "T", react: "数字と公平さを軸に配分を決定！" },
+      { label: "子どもや怪我人など、しんどい人の事情を優先して多めに分ける", val: "F", react: "弱い立場の仲間を優先して支えた！" }
+    ]
+  },
+  {
+    day: "DAY 12 / 脱出直前",
+    axis: "JP",
+    text: "Q12. ゲート封鎖まで残りわずか！最後に持ち出す荷物はどうする？",
+    options: [
+      { label: "事前に決めておいた持ち出しリストの道具だけを迷わず回収する", val: "J", react: "段取り通りにサッと準備完了！" },
+      { label: "その場で目に入った使えそうな道具を片っ端からつかんで走る", val: "P", react: "とっさの判断で荷物を抱えて飛び出した！" }
+    ]
+  }
+];
+
+const resultsData = {
+  ESTJ: {
+    title: "鉄壁のシェルター防衛隊長",
+    rate: 88,
+    quote: "「勝手な行動は許さん！水は1日1本、18時までに必ずここへ戻れ！」",
+    style: "パニック状態でも即座に役割分担とルールを作り、バリケード構築や物資管理を完璧にこなす頼れる指揮官。現実的なリスク管理能力が極めて高く、コミュニティ全体の生存率を引き上げます。",
+    flag: "ルールを破る情熱家タイプと対立し、チームの分裂を招く展開に注意。たまには仲間の感情に寄り添うと無敵です。",
+    partner: "ISFP（気配り上手な隠密サバイバー） / INFP（心に寄り添う癒やし役）",
+    partnerDesc: "あなたの厳格な指示を和らげ、メンバーのメンタルケアや現場の細かなフォローをしてくれる最高の補完関係です。"
+  },
+  ESTP: {
+    title: "最前線の切り込み隊長（無双アクション枠）",
+    rate: 84,
+    quote: "「細かいことは後だ！俺が囮になるから、その隙に車を出せ！」",
+    style: "圧倒的な度胸と反射神経でゾンビの群れを突破する現場の英雄。ピンチすらスリルとして楽しみ、目の前の道具を武器に変えて活路を開きます。",
+    flag: "調子に乗って単身で敵陣に突っ込みすぎ、退路を断たれるパターン。冷静な参謀のブレーキ役が必要です。",
+    partner: "ISTJ（堅実な物資管理スペシャリスト） / INTJ（冷徹な戦略参謀）",
+    partnerDesc: "あなたの突破力を最大限に活かすルート計算と弾薬・食料のバックアップを完璧にこなしてくれます。"
+  },
+  ESFJ: {
+    title: "みんなの命と心を繋ぐシェルターの母",
+    rate: 80,
+    quote: "「大丈夫、みんな無事でよかった…さあ、温かいスープを飲んで落ち着こう！」",
+    style: "怪我人の手当てや食事の準備、ギスギスしがちな仲間同士の仲介を率先して行い、チームの結束を最後まで守り抜くムードメーカー。",
+    flag: "他人のために無理をしすぎたり、怪しい生存者を信じてシェルターに招き入れてしまう優しさが命取りになることも。",
+    partner: "ISTP（無口な天才メカニック） / ENTJ（決断力あるリーダー）",
+    partnerDesc: "情に厚いあなたの弱点である「非情な決断」や「危険な単独任務」をクールに引き受けてくれます。"
+  },
+  ESFP: {
+    title: "絶望を吹き飛ばすムードメーカー",
+    rate: 72,
+    quote: "「暗い顔してたらゾンビに笑われるぜ！音楽かけて派手に突破しよう！」",
+    style: "極限状態でも明るさとユーモアを失わず、絶望しかけた仲間に生きる希望を与える存在。とっさの機転と身体能力も抜群です。",
+    flag: "静かに隠れるべき場面でつい物音を立てたり、派手な行動でゾンビを引き寄せてしまう「うっかりフラグ」に注意。",
+    partner: "ISFJ（慎重な防衛サポーター） / INTJ（先を読む頭脳派）",
+    partnerDesc: "あなたのノリと行動力を安全な方向へ誘導し、後ろからしっかり背中を守ってくれる頼もしい相棒です。"
+  },
+  ENTJ: {
+    title: "新世界を創る冷徹な総司令官",
+    rate: 91,
+    quote: "「生き残るためだ、感情は捨てろ。この街を奪還する計画を始める！」",
+    style: "パンデミックすら新たな秩序を築く機会と捉え、長期戦略と圧倒的リーダーシップで生存者集団を率いるカリスマ指揮官。",
+    flag: "効率を優先しすぎて「独裁者」と恐れられ、内部クーデターを起こされる映画後半の展開には要注意。",
+    partner: "INFP（良心を守る理想家） / ISFJ（献身的な実務家）",
+    partnerDesc: "あなたの冷徹な判断に人間味と倫理観を補い、周囲からの信頼をつなぎ止めてくれる不可欠な存在です。"
+  },
+  ENTP: {
+    title: "ゾンビすら翻弄するトリックスター",
+    rate: 79,
+    quote: "「なるほど、ゾンビは音と光に反応するのか…じゃあ最高に面白い罠を仕掛けよう！」",
+    style: "常識にとらわれない発想力で、ラジカセや花火を使った誘導作戦など奇想天外なサバイバル術を次々と編み出す天才肌。",
+    flag: "知的好奇心が抑えられず、「この研究室の扉、開けたらどうなるかな？」と禁断のスイッチを押してしまう死亡フラグ。",
+    partner: "INFJ（洞察力ある予言者） / ISTJ（着実な実行役）",
+    partnerDesc: "あなたの突飛なアイデアの危険性を事前に見抜き、実現可能な作戦へと落とし込んでくれます。"
+  },
+  ENFJ: {
+    title: "希望を照らすカリスマリーダー",
+    rate: 82,
+    quote: "「誰も見捨てない！俺たちが力を合わせれば、必ず夜明けを迎えられる！」",
+    style: "熱い言葉と共感力でバラバラだった生存者たちを一つにまとめ上げ、全員生還を目指して奔走する主人公タイプのリーダー。",
+    flag: "仲間をかばって自分が殿（しんがり）を務め、「俺に構わず先に行け！」と感動の自己犠牲を遂げる王道フラグ。",
+    partner: "ISTP（冷静沈着な一匹狼） / INTP（論理的な分析官）",
+    partnerDesc: "熱くなりすぎるあなたを冷静にクールダウンさせ、犠牲を出さない現実的な脱出策を提示してくれます。"
+  },
+  ENFP: {
+    title: "奇跡を呼び込む熱血サバイバー",
+    rate: 74,
+    quote: "「諦めたらそこで終わりだよ！きっとどこかに安全な場所があるはず！」",
+    style: "持ち前のポジティブさと直感力で、絶体絶命のピンチでも思わぬ抜け道や友好的な生存者を引き寄せる幸運の持ち主。",
+    flag: "「ちょっと様子を見てくる！」と単独行動に出たり、噛まれた仲間を信じてギリギリまで庇い続ける純粋さが危険信号。",
+    partner: "ISTJ（堅実な守護神） / INFJ（静かなる理解者）",
+    partnerDesc: "自由奔放なあなたの手綱を優しく握り、危険な単独行動を未然に防いでくれる最高のストッパーです。"
+  },
+  ISTJ: {
+    title: "ミスゼロの堅実な物資管理官",
+    rate: 90,
+    quote: "「食料は残り14日分。ドアの施錠よし。予定通り午前6時に出発する。」",
+    style: "パニックに一切動じず、過去の知識と正確な記録をもとにシェルターの安全と物資を完璧に維持する職人サバイバー。",
+    flag: "想定外のイレギュラー（突然の変異種や仲間の裏切りなど）が起きたとき、計画の修正に少し時間がかかる点。",
+    partner: "ESFP（柔軟なムードメーカー） / ENFP（発想豊かな冒険家）",
+    partnerDesc: "計画が崩れたときのアドリブ対応と、張り詰めた空気を和らげる明るさをもたらしてくれます。"
+  },
+  ISTP: {
+    title: "無口で最強のサバイバル職人",
+    rate: 93,
+    quote: "「……騒ぐな。車のエンジンは3分で直せる。後ろだけ見てろ。」",
+    style: "生存率トップクラス！必要最低限の言葉しか発さず、壊れた車の修理・武器の改造・隠密行動を一人で淡々とこなすプロフェッショナル。",
+    flag: "群れるのを嫌って単独行動を選びがちなので、いざという時に助けを呼べず囲まれる展開だけ注意。",
+    partner: "ESFJ（気配り上手な調整役） / ENFJ（信頼できるリーダー）",
+    partnerDesc: "一匹狼になりがちなあなたとチームを自然に繋ぎ、後方支援とメンタル面をしっかり支えてくれます。"
+  },
+  ISFJ: {
+    title: "縁の下の力持ち・献身的な衛生兵",
+    rate: 83,
+    quote: "「傷口は私が手当てします。みなさんは少しでも休んでください。」",
+    style: "周囲の異変に誰よりも早く気づき、治療や見張り、隠れ場所の確保など地味ながら生存に不可欠な仕事を完璧にこなす守護者。",
+    flag: "自分の怪我や疲労を隠して仲間に尽くし続け、限界を迎えて倒れてしまう献身ゆえのフラグ。",
+    partner: "ESTP（頼れる切り込み隊長） / ENTP（発想力ある策士）",
+    partnerDesc: "控えめなあなたをしっかり守りつつ、膠着した状況を大胆な行動力で打破してくれます。"
+  },
+  ISFP: {
+    title: "気配を消す自然派スカウト",
+    rate: 78,
+    quote: "「しっ、風の音が変わった…向こうの路地からゾンビが近づいてる。」",
+    style: "五感が鋭く、足音を立てずに移動したり地形を活かして隠れるのが得意な天性のサバイバー。自然体で周囲に安心感を与えます。",
+    flag: "争いを避けようとして決断を先延ばしにし、逃げ遅れてしまう優柔不断フラグに注意。",
+    partner: "ESTJ（頼もしい指揮官） / ENTJ（明確なリーダー）",
+    partnerDesc: "迷ったときにハッキリと進むべき方向を示してくれるため、あなたは持ち前の観察力と隠密スキルに集中できます。"
+  },
+  INTJ: {
+    title: "すべてを見通す冷徹な戦略参謀",
+    rate: 92,
+    quote: "「ゾンビの行動パターンは解析済みだ。3時間後に第2ルートで脱出する。」",
+    style: "感染拡大の法則やゾンビの習性をいち早く分析し、最も生存確率の高い脱出ルートを設計する頭脳派エース。",
+    flag: "「なぜこんな簡単な理屈がわからないんだ」と周囲に説明を省き、孤立して協力を得られなくなるパターン。",
+    partner: "ENFP（愛されムードメーカー） / ESFP（行動派パートナー）",
+    partnerDesc: "あなたの完璧な作戦をチーム全体にわかりやすく伝え、現場で楽しく実行してくれる最高の相棒です。"
+  },
+  INTP: {
+    title: "ゾンビの謎を解き明かす孤高の研究者",
+    rate: 81,
+    quote: "「興味深い…このウイルス、特定の周波数で動きが鈍くなる仮説が立てられる。」",
+    style: "パニックの渦中でも知的好奇心を失わず、ゾンビの弱点や治療薬の手がかりを論理的に突き止めるキーパーソン。",
+    flag: "観察や実験に夢中になりすぎて、背後からゾンビが迫っているのに気づかない「研究者あるある」フラグ。",
+    partner: "ENTJ（実行力ある司令官） / ESFJ（面倒見の良いサポーター）",
+    partnerDesc: "研究に没頭するあなたの身辺警護と食事・睡眠の管理を引き受け、発見を実際の脱出へと繋げてくれます。"
+  },
+  INFJ: {
+    title: "人間の闇と希望を見抜く静かな預言者",
+    rate: 85,
+    quote: "「ゾンビより怖いのは、追い詰められた人間の心だよ…あのグループは信用できない。」",
+    style: "人の本音や集団の空気を鋭く見抜き、裏切りや内部崩壊の危機を事前に察知して仲間を導く精神的支柱。",
+    flag: "他人の痛みを背負い込みすぎて心をすり減らしたり、世界を救うために一人で重責を抱え込む展開。",
+    partner: "ENTP（柔軟なアイデアマンの相棒） / ENFP（明るい希望の象徴）",
+    partnerDesc: "重くなりがちなあなたの思考に風穴を開け、ユーモアと軽やかさで心を救ってくれます。"
+  },
+  INFP: {
+    title: "最後まで人間らしさを失わない理想家",
+    rate: 70,
+    quote: "「たとえ世界が終わっても、仲間を見捨てるような生き方はしたくない！」",
+    style: "殺伐としたサバイバルの中で「人としての尊厳や優しさ」を守り抜き、荒んだ仲間の心を救う物語の良心。",
+    flag: "弱っている生存者や動物を助けようとして危険地帯に足を踏み入れる、優しさゆえの王道フラグ。",
+    partner: "ESTJ（現実的な防衛隊長） / ENFJ（導いてくれるリーダー）",
+    partnerDesc: "あなたの純粋な優しさを守りつつ、危険な場面では現実的な判断でしっかりガードしてくれる頼れる相棒です。"
+  }
+};
+
+const axisDescriptions = {
+  E: "E（外向）：人と関わり行動することでエネルギーを得る",
+  I: "I（内向）：一人の時間や内省でエネルギーを整える",
+  S: "S（感覚）：目の前の現実や具体的な事実を重視する",
+  N: "N（直感）：全体像や未来の可能性・ひらめきを重視する",
+  T: "T（思考）：論理や客観的な合理性で判断する",
+  F: "F（感情）：人の気持ちや調和・信念を大切にして判断する",
+  J: "J（判断）：計画を立ててルール通りにきっちり進める",
+  P: "P（知覚）：状況に合わせて柔軟・臨機応変に対応する"
+};
+
+let currentIdx = 0;
+let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+let isTransitioning = false;
+let lastResult = null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() {
+  currentIdx = 0;
+  scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  isTransitioning = false;
+  lastResult = null;
+  document.getElementById('share-status').textContent = '';
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIdx];
+  document.getElementById('day-label').textContent = q.day;
+  document.getElementById('q-counter').textContent = `${currentIdx + 1} / ${questions.length}`;
+  document.getElementById('progress-fill').style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
+  document.getElementById('question-text').textContent = q.text;
+
+  const stage = document.getElementById('stage-box');
+  stage.classList.remove('action-left', 'action-right');
+  const bubble = document.getElementById('reaction-bubble');
+  bubble.classList.remove('show');
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.label;
+    btn.onclick = () => selectOption(idx, btn);
+    grid.appendChild(btn);
+  });
+}
+
+function selectOption(optIdx, btnEl) {
+  if (isTransitioning) return;
+  isTransitioning = true;
+
+  const q = questions[currentIdx];
+  const chosen = q.options[optIdx];
+  scores[chosen.val] += 1;
+
+  btnEl.classList.add('selected');
+
+  const stage = document.getElementById('stage-box');
+  stage.classList.remove('action-left', 'action-right');
+  void stage.offsetWidth;
+  stage.classList.add(optIdx === 0 ? 'action-left' : 'action-right');
+
+  const bubble = document.getElementById('reaction-bubble');
+  bubble.textContent = chosen.react;
+  bubble.classList.add('show');
+
+  setTimeout(() => {
+    currentIdx++;
+    isTransitioning = false;
+    if (currentIdx < questions.length) {
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }, 650);
+}
+
+function showResult() {
+  const ei = scores.E >= scores.I ? 'E' : 'I';
+  const sn = scores.S >= scores.N ? 'S' : 'N';
+  const tf = scores.T >= scores.F ? 'T' : 'F';
+  const jp = scores.J >= scores.P ? 'J' : 'P';
+  const code = ei + sn + tf + jp;
+
+  const data = resultsData[code];
+  lastResult = { code, data };
+
+  document.getElementById('res-code').textContent = code;
+  document.getElementById('res-title').textContent = data.title;
+  document.getElementById('res-rate').textContent = `${data.rate}%`;
+  document.getElementById('res-bar').style.width = `${data.rate}%`;
+  document.getElementById('res-quote').textContent = data.quote;
+  document.getElementById('res-style').textContent = data.style;
+  document.getElementById('res-flag').textContent = data.flag;
+  document.getElementById('res-partner-type').textContent = data.partner;
+  document.getElementById('res-partner-desc').textContent = data.partnerDesc;
+
+  const axesWrap = document.getElementById('res-axes');
+  axesWrap.innerHTML = '';
+  [ei, sn, tf, jp].forEach(letter => {
+    const span = document.createElement('span');
+    span.className = 'axis-tag';
+    span.textContent = axisDescriptions[letter];
+    axesWrap.appendChild(span);
+  });
+
+  document.getElementById('share-status').textContent = '';
+  showScreen('screen-result');
+}
+
+function shareToLine() {
+  if (!lastResult) return;
+  const { code, data } = lastResult;
+  const quoteClean = data.quote.replace(/^「|」$/g, '');
+  const lines = [
+    '【ゆるっとMBTI診断】ゾンビ映画で生き残れ!!',
+    `結果：${code}（${data.title}）`,
+    `生存率：${data.rate}%`,
+    `「${quoteClean}」`,
+    `相棒：${data.partner}`
+  ];
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    lines.push(location.href);
+  }
+  const text = lines.join('\n');
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+
+  const url = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+  document.getElementById('share-status').textContent =
+    'LINE共有画面を開きました（結果テキストもコピー済みです）';
+}
+
+function resetQuiz() {
+  document.getElementById('share-status').textContent = '';
+  showScreen('screen-title');
+}
+</script>
+</body>
+</html>
