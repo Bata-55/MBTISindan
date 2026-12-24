@@ -1,0 +1,2 @@
+# MBTISindan
+ゆるっとMBTI診断
