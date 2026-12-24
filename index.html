@@ -145,12 +145,34 @@
   /* Interactive Chibi Stage */
   .stage-box {
     position: relative;
-    height: 190px;
+    height: 196px;
     margin: 18px 24px 0;
     border-radius: 14px;
     background: linear-gradient(180deg, #132230 0%, #1b2834 65%, #12181f 100%);
     border: 1px solid #2e4256;
     overflow: hidden;
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(245, 194, 66, 0.18);
+  }
+  .stage-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    background: radial-gradient(circle at 85% 50%, rgba(239, 68, 68, 0.34), transparent 60%);
+    transition: opacity 0.4s ease;
+  }
+  .stage-box.urgency-high {
+    border-color: rgba(239, 68, 68, 0.78);
+    animation: alertPulse 1.8s ease-in-out infinite;
+  }
+  .stage-box.urgency-high::after {
+    opacity: 1;
+  }
+  @keyframes alertPulse {
+    0%, 100% { box-shadow: inset 0 0 28px rgba(239, 68, 68, 0.18), 0 0 14px rgba(239, 68, 68, 0.2); }
+    50% { box-shadow: inset 0 0 42px rgba(239, 68, 68, 0.42), 0 0 26px rgba(239, 68, 68, 0.45); }
   }
   .rain-layer {
     position: absolute;
@@ -176,16 +198,8 @@
     transform-box: fill-box;
     transform-origin: left center;
     transition: transform 0.35s ease, opacity 0.35s ease;
-    opacity: 0.7;
+    opacity: 0.72;
     pointer-events: none;
-  }
-  .stage-box.action-left .flashlight-beam {
-    transform: rotate(-10deg) scaleX(1.15);
-    opacity: 1;
-  }
-  .stage-box.action-right .flashlight-beam {
-    transform: rotate(10deg) scaleX(1.15);
-    opacity: 1;
   }
 
   .stage-svg {
@@ -194,51 +208,114 @@
     position: relative;
     z-index: 2;
   }
-  #survivor-scout, #survivor-planner {
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ゾンビの段階的接近（JSで --zombie-x / --zombie-scale / --zombie-pulse を更新） */
+  #zombie-approach {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transform: translateX(var(--zombie-x, 0px)) scale(var(--zombie-scale, 1));
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
   #zombie-shadow {
+    transform-box: fill-box;
     transform-origin: center bottom;
-    animation: zombieIdle 3.2s ease-in-out infinite;
-    transition: transform 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    animation: zombieIdle var(--zombie-speed, 3.2s) ease-in-out infinite;
+    transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   }
   @keyframes zombieIdle {
     0%   { transform: translateX(0px) translateY(0px) rotate(0deg); }
-    20%  { transform: translateX(-3px) translateY(-1px) rotate(-1.8deg); }
-    40%  { transform: translateX(-5px) translateY(1px) rotate(-3deg); }
-    60%  { transform: translateX(-2px) translateY(-2px) rotate(1deg); }
-    80%  { transform: translateX(2px) translateY(0px) rotate(2deg); }
+    25%  { transform: translateX(-3px) translateY(-1px) rotate(-2.2deg); }
+    50%  { transform: translateX(-5px) translateY(1px) rotate(-3.4deg); }
+    75%  { transform: translateX(2px) translateY(-1px) rotate(2.2deg); }
     100% { transform: translateX(0px) translateY(0px) rotate(0deg); }
   }
-  .stage-box.action-left #survivor-scout { transform: translateX(12px) rotate(3deg); }
-  .stage-box.action-left #survivor-planner { transform: scale(1.04); }
-  .stage-box.action-left #zombie-shadow {
-    animation: none;
-    transform: translateX(-14px) translateY(-2px) rotate(-5deg);
+
+  #survivor-planner, #survivor-scout {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-box: fill-box;
+    transform-origin: center bottom;
   }
-  .stage-box.action-right #survivor-scout { transform: translateX(-8px) rotate(-4deg); }
-  .stage-box.action-right #survivor-planner { transform: translateX(8px); }
-  .stage-box.action-right #zombie-shadow {
-    animation: none;
-    transform: translateX(12px) translateY(2px) rotate(4deg);
+  #planner-head, #scout-head {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-box: fill-box;
+    transform-origin: center bottom;
   }
+  #scout-light-arm {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+
+  /* 待機時のゆるい呼吸モーション */
+  #survivor-planner { animation: idleBobA 2.7s ease-in-out infinite; }
+  #survivor-scout   { animation: idleBobB 3.0s ease-in-out infinite; }
+  @keyframes idleBobA {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-3px); }
+  }
+  @keyframes idleBobB {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-3.5px); }
+  }
+
+  /* わかりやすい2択リアクション（＋ゾンビの押し返し／接近） */
+  .stage-box.action-left #survivor-planner { animation: none; transform: translateX(16px) translateY(-5px); }
+  .stage-box.action-left #survivor-scout   { animation: none; transform: translateX(-12px) translateY(-4px); }
+  .stage-box.action-left #planner-head     { transform: rotate(7deg); }
+  .stage-box.action-left #scout-light-arm  { transform: rotate(-10deg); }
+  .stage-box.action-left .flashlight-beam  { opacity: 1; transform: scaleX(1.18); }
+  .stage-box.action-left #zombie-shadow    { animation: none; transform: translateX(14px) translateY(2px) rotate(4deg); }
+
+  .stage-box.action-right #survivor-planner { animation: none; transform: translateX(-12px) translateY(2px) scaleY(0.96); }
+  .stage-box.action-right #survivor-scout   { animation: none; transform: translateX(8px) scaleY(0.97); }
+  .stage-box.action-right #scout-head       { transform: rotate(-9deg); }
+  .stage-box.action-right #scout-light-arm  { transform: rotate(12deg); }
+  .stage-box.action-right .flashlight-beam  { opacity: 0.55; transform: scaleX(1.04); }
+  .stage-box.action-right #zombie-shadow    { animation: none; transform: translateX(-16px) translateY(-2px) rotate(-6deg); }
+
+  /* ポップする記号エフェクト */
+  #fx-pop {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    pointer-events: none;
+  }
+  .stage-box.fx-show #fx-pop {
+    animation: fxBurst 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) forwards;
+  }
+  @keyframes fxBurst {
+    0%   { opacity: 0; transform: translateY(10px) scale(0.4); }
+    35%  { opacity: 1; transform: translateY(-6px) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+  }
+
   .reaction-bubble {
     position: absolute;
     top: 12px;
     left: 16px;
-    background: rgba(13, 21, 29, 0.88);
-    border: 1px solid var(--gold);
-    color: var(--gold);
+    background: linear-gradient(135deg, rgba(245, 194, 66, 0.96), rgba(217, 119, 6, 0.96));
+    border: 1px solid #fef08a;
+    color: #0b1117;
     padding: 5px 12px;
     border-radius: 8px;
     font-size: 0.85rem;
     font-weight: bold;
+    letter-spacing: 0.02em;
+    box-shadow: 0 6px 18px rgba(245, 194, 66, 0.45);
     z-index: 3;
     opacity: 0;
     transform: translateY(-4px);
     transition: opacity 0.25s, transform 0.25s;
   }
-  .reaction-bubble.show { opacity: 1; transform: translateY(0); }
+  .reaction-bubble.show {
+    opacity: 1;
+    transform: translateY(0);
+    animation: bubblePop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  @keyframes bubblePop {
+    0% { opacity: 0; transform: translateY(6px) scale(0.88); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
 
   .question-area { padding: 20px 24px 26px; }
   .question-text {
@@ -253,6 +330,8 @@
     gap: 12px;
   }
   .option-btn {
+    position: relative;
+    overflow: hidden;
     text-align: left;
     background: #16222f;
     border: 2px solid #2d4257;
@@ -262,16 +341,34 @@
     font-size: 1rem;
     line-height: 1.5;
     cursor: pointer;
-    transition: border-color 0.2s, background 0.2s, transform 0.12s;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s, background 0.2s, transform 0.12s, box-shadow 0.2s;
+  }
+  .option-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(245, 194, 66, 0.18), transparent);
+    transition: left 0.45s ease;
+    pointer-events: none;
+  }
+  .option-btn:hover::before {
+    left: 140%;
   }
   .option-btn:hover {
     border-color: var(--gold);
     background: #1d2d3e;
     transform: translateX(3px);
+    box-shadow: 0 0 18px rgba(245, 194, 66, 0.28);
   }
   .option-btn.selected {
-    border-color: var(--teal-light);
-    background: #193840;
+    border-color: var(--gold);
+    background: linear-gradient(90deg, rgba(45, 212, 191, 0.25), rgba(245, 194, 66, 0.22));
+    box-shadow: 0 0 22px rgba(45, 212, 191, 0.45);
+    transform: scale(0.99);
   }
 
   /* Result Screen */
@@ -457,6 +554,44 @@
     color: #86efac;
     min-height: 1.3em;
   }
+
+  /* 選ぶたびにビクッ！ */
+  #survivor-planner, #survivor-scout { transform-box: view-box; }
+  #survivor-planner { transform-origin: 145px 182px; }
+  #survivor-scout { transform-origin: 387px 182px; }
+  .stage-box.startle.startle #survivor-planner,
+  .stage-box.startle.startle #survivor-scout { animation: startleJump 0.9s ease-out; }
+  .stage-box.startle.startle #planner-head,
+  .stage-box.startle.startle #scout-head { animation: headShake 0.9s ease-in-out; }
+  @keyframes startleJump {
+    0% { transform: none; }
+    12% { transform: scale(1.08, 0.9); }
+    30% { transform: translate(-6px, -22px) rotate(-8deg); }
+    50% { transform: translate(-14px, -6px) rotate(-18deg); }
+    70% { transform: translate(-9px, 0) rotate(-11deg); }
+    100% { transform: none; }
+  }
+  @keyframes headShake {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-16deg); }
+    35% { transform: rotate(15deg); }
+    50% { transform: rotate(-13deg); }
+    65% { transform: rotate(11deg); }
+    80% { transform: rotate(-6deg); }
+  }
+  .stage-box.startle .startle-fx { animation: startleFlash 0.9s ease-out; }
+  .stage-box.startle .drop { animation: dropL 0.9s ease-out; }
+  .stage-box.startle .drop.r { animation-name: dropR; }
+  @keyframes startleFlash { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
+  @keyframes dropL { to { transform: translate(-16px, 20px); } }
+  @keyframes dropR { to { transform: translate(16px, 20px); } }
+
+  /* ゾンビの距離とドアの手形 */
+  #zombie-approach { transform: translateY(var(--zombie-y, 0px)) scale(var(--zombie-scale, 1)); opacity: var(--zombie-opacity, 1); transition: transform 0.9s ease, opacity 0.9s ease; }
+  #door-hands { transition: opacity 0.6s ease; }
+  .stage-box.zombie-at-door #door-hands { opacity: 0.75; }
+  .stage-box.zombie-front #glass-door { animation: doorBang 0.9s ease-in-out infinite; }
+  @keyframes doorBang { 0%, 60%, 100% { transform: translateX(0); } 68% { transform: translateX(-3px); } 76% { transform: translateX(2px); } 84% { transform: translateX(-2px); } }
 </style>
 </head>
 <body>
@@ -484,13 +619,13 @@
     </div>
 
     <!-- Animated Chibi Shelter Scene -->
-    <div class="stage-box" id="stage-box">
+    <div class="stage-box" id="stage-box" style="--zombie-x: 0px; --zombie-scale: 1; --zombie-speed: 3.2s;">
       <div class="rain-layer"></div>
       <div class="reaction-bubble" id="reaction-bubble">状況を確認中…</div>
-      <svg class="stage-svg" viewBox="0 0 600 190" xmlns="http://www.w3.org/2000/svg">
+      <svg class="stage-svg" viewBox="0 0 600 196" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <radialGradient id="lanternGrad" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#ffbf47" stop-opacity="0.6" />
+            <stop offset="0%" stop-color="#ffbf47" stop-opacity="0.65" />
             <stop offset="100%" stop-color="#ffbf47" stop-opacity="0" />
           </radialGradient>
           <linearGradient id="beamGrad" x1="0%" y1="50%" x2="100%" y2="50%">
@@ -507,13 +642,13 @@
         </defs>
 
         <!-- 壁と床 -->
-        <rect x="0" y="0" width="600" height="162" fill="#16202c" />
-        <rect x="0" y="162" width="600" height="28" fill="#101720" />
-        <line x1="0" y1="162" x2="600" y2="162" stroke="#2c3e50" stroke-width="2" />
+        <rect x="0" y="0" width="600" height="166" fill="#16202c" />
+        <rect x="0" y="166" width="600" height="30" fill="#101720" />
+        <line x1="0" y1="166" x2="600" y2="166" stroke="#2c3e50" stroke-width="2" />
 
         <!-- 商品棚 -->
         <g id="shelf">
-          <rect x="10" y="25" width="125" height="137" fill="#0d141d" stroke="#2a3b4c" stroke-width="2" />
+          <rect x="10" y="25" width="125" height="141" fill="#0d141d" stroke="#2a3b4c" stroke-width="2" />
           <rect x="10" y="58" width="125" height="5" fill="#334155" />
           <rect x="10" y="96" width="125" height="5" fill="#334155" />
           <rect x="10" y="134" width="125" height="5" fill="#334155" />
@@ -536,8 +671,8 @@
 
         <!-- バリケード窓 -->
         <g id="barricade-window">
-          <rect x="150" y="30" width="160" height="115" fill="#091018" stroke="#334155" stroke-width="3" />
-          <rect x="154" y="34" width="152" height="107" fill="#132235" />
+          <rect x="150" y="30" width="160" height="118" fill="#091018" stroke="#334155" stroke-width="3" />
+          <rect x="154" y="34" width="152" height="110" fill="#132235" />
           <rect x="142" y="54" width="176" height="14" transform="rotate(-6 230 61)" fill="#78350f" stroke="#291507" stroke-width="2" />
           <rect x="142" y="102" width="176" height="14" transform="rotate(5 230 109)" fill="#92400e" stroke="#291507" stroke-width="2" />
           <circle cx="158" cy="66" r="2" fill="#94a3b8" />
@@ -546,21 +681,26 @@
           <circle cx="302" cy="114" r="2" fill="#94a3b8" />
         </g>
 
-        <!-- ガラスドア＆ゾンビ -->
+        <!-- ガラスドア＆ゾンビ（段階的に接近） -->
         <g id="glass-door">
-          <rect x="445" y="18" width="120" height="144" fill="url(#outsideGrad)" stroke="#475569" stroke-width="3" />
-          <g id="zombie-shadow" clip-path="url(#doorClip)">
-            <image
-              href="image_a93590.jpeg"
-              x="468"
-              y="46"
-              width="74"
-              height="112"
-              preserveAspectRatio="xMidYMid slice"
-              opacity="0.9"
-            />
+          <rect x="445" y="18" width="120" height="148" fill="url(#outsideGrad)" stroke="#475569" stroke-width="3" />
+          <g clip-path="url(#doorClip)">
+            <g id="zombie-approach">
+              <g id="zombie-shadow">
+                <image
+                  href="image_a93590.jpeg"
+                  x="466"
+                  y="44"
+                  width="78"
+                  height="120"
+                  preserveAspectRatio="xMidYMid slice"
+                  opacity="0.95"
+                />
+              </g>
+            </g>
           </g>
-          <line x1="505" y1="18" x2="505" y2="162" stroke="#334155" stroke-width="4" />
+          <g id="door-hands" opacity="0"><g transform="translate(468 86)" fill="#a7c4a0" stroke="#a7c4a0" stroke-width="3.5" stroke-linecap="round"><ellipse rx="6" ry="7"/><path d="M-5 -5 l-4 -8 M-1 -7 l-1 -10 M3 -6 l2 -10 M6 -2 l6 -6"/></g><g transform="translate(542 74)" fill="#a7c4a0" stroke="#a7c4a0" stroke-width="3.5" stroke-linecap="round"><ellipse rx="6" ry="7"/><path d="M-5 -5 l-4 -8 M-1 -7 l-1 -10 M3 -6 l2 -10 M6 -2 l6 -6"/></g></g>
+          <line x1="505" y1="18" x2="505" y2="166" stroke="#334155" stroke-width="4" />
           <line x1="445" y1="95" x2="565" y2="95" stroke="#334155" stroke-width="3" />
           <g stroke="#bae6fd" stroke-width="1" opacity="0.25">
             <line x1="460" y1="25" x2="450" y2="55" />
@@ -573,45 +713,77 @@
         </g>
 
         <!-- 床の物資＆ランタン -->
-        <rect x="200" y="138" width="44" height="32" rx="3" fill="#473325" stroke="#231810" stroke-width="2" />
-        <rect x="255" y="150" width="26" height="18" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
-        <rect x="266" y="154" width="4" height="10" fill="#ef4444" />
-        <rect x="263" y="157" width="10" height="4" fill="#ef4444" />
+        <rect x="200" y="142" width="44" height="32" rx="3" fill="#473325" stroke="#231810" stroke-width="2" />
+        <rect x="255" y="154" width="26" height="18" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+        <rect x="266" y="158" width="4" height="10" fill="#ef4444" />
+        <rect x="263" y="161" width="10" height="4" fill="#ef4444" />
 
-        <circle class="lantern-glow" cx="182" cy="158" r="38" fill="url(#lanternGrad)" />
-        <rect x="175" y="148" width="14" height="20" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" />
+        <circle class="lantern-glow" cx="182" cy="162" r="38" fill="url(#lanternGrad)" />
+        <rect x="175" y="152" width="14" height="20" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" />
 
-        <circle class="lantern-glow" cx="350" cy="158" r="38" fill="url(#lanternGrad)" />
-        <rect x="343" y="148" width="14" height="20" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" />
+        <circle class="lantern-glow" cx="350" cy="162" r="38" fill="url(#lanternGrad)" />
+        <rect x="343" y="152" width="14" height="20" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" />
 
-        <!-- 生存者1（左） -->
+        <!-- 生存者1（左・ゆるかわSD） -->
         <g id="survivor-planner">
-          <ellipse cx="145" cy="152" rx="20" ry="16" fill="#9a5b25" stroke="#2d1b0e" stroke-width="2.5"/>
-          <path d="M135 137 L145 150 L155 137 Z" fill="#e2e8f0" />
-          <circle cx="145" cy="116" r="22" fill="#f3cfa8" stroke="#2d1b0e" stroke-width="2.5"/>
-          <path d="M123 114 Q126 86 148 88 Q167 90 167 114 Q157 101 145 103 Q133 101 123 114 Z" fill="#4a3222"/>
-          <circle cx="139" cy="118" r="4.2" fill="#ffffff" stroke="#2d1b0e" stroke-width="1.2"/>
-          <circle cx="139.8" cy="118.4" r="2.1" fill="#1e293b"/>
-          <circle cx="140.5" cy="117.3" r="0.8" fill="#ffffff"/>
-          <circle cx="152" cy="118" r="4.2" fill="#ffffff" stroke="#2d1b0e" stroke-width="1.2"/>
-          <circle cx="152.8" cy="118.4" r="2.1" fill="#1e293b"/>
-          <circle cx="153.5" cy="117.3" r="0.8" fill="#ffffff"/>
-          <path d="M141 128 Q145 131 149 128" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M138 150 L127 165 L124 180" fill="none" stroke="#111827" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M138 150 L127 165 L124 180" fill="none" stroke="#3f5573" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M152 150 L162 164 L175 172" fill="none" stroke="#111827" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M152 150 L162 164 L175 172" fill="none" stroke="#3f5573" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="119" cy="182" rx="11" ry="6" transform="rotate(0 119 182)" fill="#6b3f24" stroke="#111827" stroke-width="2.4"/><ellipse cx="179" cy="174" rx="11" ry="6" transform="rotate(-30 179 174)" fill="#6b3f24" stroke="#111827" stroke-width="2.4"/>
+<g transform="translate(0,-16) rotate(-5 145 165)">
+          <ellipse cx="145" cy="158" rx="22" ry="15" fill="#c27838" stroke="#23150b" stroke-width="2.6"/>
+          <path d="M135 144 L145 157 L155 144 Z" fill="#fff7ed" />
+          <g id="planner-head">
+            <ellipse cx="145" cy="115" rx="26" ry="24" fill="#c6d5b6" stroke="#23150b" stroke-width="2.6"/>
+            <!-- 恐怖で血の気が引いた顔 -->
+            <path d="M120 119 Q129 113 136 117" fill="none" stroke="#38251d" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M154 117 Q162 112 169 118" fill="none" stroke="#38251d" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- 髪 -->
+            <path d="M118 115 Q120 82 147 84 Q173 86 172 115 Q162 103 153 111 Q145 101 137 112 Q128 104 118 115 Z" fill="#49352b" stroke="#23150b" stroke-width="2"/>
+            <!-- 見開いた白目と小さな瞳 -->
+            <ellipse cx="136" cy="120" rx="6.2" ry="7.2" fill="#fff"/>
+            <ellipse cx="155" cy="120" rx="6.2" ry="7.2" fill="#fff"/>
+            <circle cx="138" cy="121" r="2.7" fill="#111827"/>
+            <circle cx="153" cy="121" r="2.7" fill="#111827"/>
+            <!-- 叫ぶ口 -->
+            <ellipse cx="145.5" cy="133" rx="6.5" ry="8" fill="#3b1015" stroke="#702b2b" stroke-width="1.8"/>
+            <path d="M141 130 Q145 127 150 130" fill="none" stroke="#fff1e8" stroke-width="1.5"/>
+            <!-- 冷や汗 -->
+            <path d="M171 108 Q177 116 172 119 Q167 118 171 108 Z" fill="#7dd3fc" stroke="#e0f2fe" stroke-width="0.8"/>
+          </g>
+        </g>
         </g>
 
-        <!-- 生存者2（右） -->
+        <!-- 生存者2（右・ゆるかわSD） -->
         <g id="survivor-scout">
-          <polygon class="flashlight-beam" points="424,132 560,92 560,172 424,138" fill="url(#beamGrad)" />
-          <rect x="372" y="124" width="30" height="34" rx="8" fill="#3b5266" stroke="#0f172a" stroke-width="2.5"/>
-          <rect x="383" y="124" width="8" height="22" fill="#94a3b8" opacity="0.5"/>
-          <circle cx="387" cy="100" r="22" fill="#f3cfa8" stroke="#0f172a" stroke-width="2.5"/>
-          <path d="M365 98 Q368 71 389 73 Q408 75 409 98 Q398 85 387 87 Q376 85 365 98 Z" fill="#1e293b"/>
-          <circle cx="395" cy="101" r="4.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
-          <circle cx="396.3" cy="101.2" r="2.2" fill="#0f172a"/>
-          <circle cx="397.1" cy="100.1" r="0.8" fill="#ffffff"/>
-          <line x1="391" y1="112" x2="398" y2="112" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
-          <rect x="402" y="131" width="22" height="8" rx="2" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
+<path d="M378 144 L365 161 L362 180" fill="none" stroke="#111827" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M378 144 L365 161 L362 180" fill="none" stroke="#4a4f3a" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M395 144 L405 162 L418 171" fill="none" stroke="#111827" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M395 144 L405 162 L418 171" fill="none" stroke="#4a4f3a" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="357" cy="182" rx="11" ry="6" transform="rotate(0 357 182)" fill="#6b3f24" stroke="#111827" stroke-width="2.4"/><ellipse cx="422" cy="173" rx="11" ry="6" transform="rotate(-30 422 173)" fill="#6b3f24" stroke="#111827" stroke-width="2.4"/>
+<g transform="translate(0,-16) rotate(-5 387 160)">
+          <rect x="370" y="130" width="34" height="34" rx="11" fill="#4b7b8e" stroke="#0f172a" stroke-width="2.6"/>
+          <rect x="383" y="130" width="8" height="20" fill="#cbd5e1" opacity="0.55"/>
+          <g id="scout-light-arm">
+            <polygon class="flashlight-beam" points="426,138 562,96 562,174 426,144" fill="url(#beamGrad)" />
+            <rect x="403" y="136" width="23" height="9" rx="3" fill="#94a3b8" stroke="#0f172a" stroke-width="2.2"/>
+          </g>
+          <g id="scout-head">
+            <ellipse cx="387" cy="101" rx="26" ry="24" fill="#c6d5b6" stroke="#0f172a" stroke-width="2.6"/>
+            <!-- 恐怖でこわばった顔・吊り上がる眉 -->
+            <path d="M365 99 Q373 91 382 98" fill="none" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M393 98 Q402 91 410 99" fill="none" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- 見開いた白目と震える瞳 -->
+            <ellipse cx="381" cy="106" rx="6.2" ry="7.2" fill="#fff"/>
+            <ellipse cx="399" cy="106" rx="6.2" ry="7.2" fill="#fff"/>
+            <circle cx="382" cy="108" r="2.7" fill="#111827"/>
+            <circle cx="398" cy="108" r="2.7" fill="#111827"/>
+            <!-- 必死の叫び -->
+            <ellipse cx="390" cy="119" rx="6.5" ry="8" fill="#3b1015" stroke="#702b2b" stroke-width="1.8"/>
+            <path d="M385 116 Q390 113 395 116" fill="none" stroke="#fff1e8" stroke-width="1.5"/>
+            <!-- 冷や汗 -->
+            <path d="M410 96 Q416 104 411 108 Q406 106 410 96 Z" fill="#7dd3fc" stroke="#e0f2fe" stroke-width="0.8"/>
+          </g>
         </g>
+        </g>
+
+        <g class="startle-fx" opacity="0" pointer-events="none"><path d="M107 72 l-13 -8 M121 58 l-7 -13 M183 72 l13 -8 M169 58 l7 -13" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/><text x="185" y="50" font-size="22" font-weight="900" fill="#f87171" stroke="#0f172a" stroke-width="3" paint-order="stroke">!!</text><path class="drop l" d="M113 82 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/><path class="drop r" d="M177 82 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/><path class="drop l" d="M107 104 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/><path class="drop r" d="M183 104 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/><path d="M349 72 l-13 -8 M363 58 l-7 -13 M425 72 l13 -8 M411 58 l7 -13" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/><text x="427" y="50" font-size="22" font-weight="900" fill="#f87171" stroke="#0f172a" stroke-width="3" paint-order="stroke">!!</text><path class="drop l" d="M355 82 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/><path class="drop r" d="M419 82 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/><path class="drop l" d="M349 104 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/><path class="drop r" d="M425 104 q7 9 0 12 q-7 -3 0 -12Z" fill="#7dd3fc" stroke="#e0f2fe"/></g>
+
+        <!-- 回答時のポップ記号エフェクト -->
+        <text id="fx-pop" x="387" y="64" text-anchor="middle" font-size="26" font-weight="900" fill="#fde047" stroke="#0f172a" stroke-width="3" paint-order="stroke">!</text>
       </svg>
     </div>
 
@@ -981,6 +1153,22 @@ function startQuiz() {
   renderQuestion();
 }
 
+function applyZombieProximity(stage) {
+  // 問題ごとのゾンビの大きさ（1問目=遠い → 12問目=ドア目前）
+  const scales = [0.36, 0.5, 0.64, 0.9, 0.96, 1.04, 1.12, 1.3, 1.38, 1.47, 1.58, 1.82];
+  const i = Math.min(currentIdx, scales.length - 1);
+  stage.style.setProperty('--zombie-scale', scales[i]);
+  stage.style.setProperty('--zombie-y', `${-Math.max(0, 1 - scales[i]) * 34}px`);
+  stage.style.setProperty('--zombie-opacity', Math.min(1, 0.4 + scales[i] * 0.6).toFixed(2));
+  stage.style.setProperty('--zombie-speed', `${(3.2 - i * 0.18).toFixed(2)}s`);
+  stage.classList.toggle('zombie-at-door', i >= 7);
+  stage.classList.toggle('zombie-front', i >= 11);
+}
+
+function clearStageReactions(stage) {
+  stage.classList.remove('action-left', 'action-right', 'fx-show', 'startle');
+}
+
 function renderQuestion() {
   const q = questions[currentIdx];
   document.getElementById('day-label').textContent = q.day;
@@ -989,7 +1177,10 @@ function renderQuestion() {
   document.getElementById('question-text').textContent = q.text;
 
   const stage = document.getElementById('stage-box');
-  stage.classList.remove('action-left', 'action-right');
+  clearStageReactions(stage);
+  stage.classList.toggle('urgency-high', currentIdx >= 7);
+  applyZombieProximity(stage);
+
   const bubble = document.getElementById('reaction-bubble');
   bubble.classList.remove('show');
 
@@ -1015,12 +1206,30 @@ function selectOption(optIdx, btnEl) {
   btnEl.classList.add('selected');
 
   const stage = document.getElementById('stage-box');
-  stage.classList.remove('action-left', 'action-right');
+  clearStageReactions(stage);
+  applyZombieProximity(stage);
   void stage.offsetWidth;
-  stage.classList.add(optIdx === 0 ? 'action-left' : 'action-right');
+  stage.classList.add(optIdx === 0 ? 'action-left' : 'action-right', 'fx-show', 'startle');
+
+  const fxEl = document.getElementById('fx-pop');
+  if (fxEl) {
+    if (optIdx === 0) {
+      fxEl.textContent = '!';
+      fxEl.setAttribute('x', '145');
+      fxEl.setAttribute('y', '56');
+      fxEl.setAttribute('fill', '#fde047');
+    } else {
+      fxEl.textContent = '?';
+      fxEl.setAttribute('x', '387');
+      fxEl.setAttribute('y', '46');
+      fxEl.setAttribute('fill', '#38bdf8');
+    }
+  }
 
   const bubble = document.getElementById('reaction-bubble');
   bubble.textContent = chosen.react;
+  bubble.classList.remove('show');
+  void bubble.offsetWidth;
   bubble.classList.add('show');
 
   setTimeout(() => {
@@ -1031,7 +1240,7 @@ function selectOption(optIdx, btnEl) {
     } else {
       showResult();
     }
-  }, 650);
+  }, 950);
 }
 
 function showResult() {
